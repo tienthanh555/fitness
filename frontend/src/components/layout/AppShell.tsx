@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
-import { Activity, Apple, Bell, BookOpen, Bookmark, Bot, ChevronLeft, ChevronsUpDown, Dumbbell, Gauge, History, Library, Menu, PanelLeft, Search, Settings, Target, TrendingUp, User, UtensilsCrossed, X } from 'lucide-react'
+import { Activity, Apple, Bell, BookOpen, Bookmark, Bot, CalendarDays, ChevronLeft, ChevronsUpDown, Dumbbell, Gauge, History, Library, Menu, PanelLeft, Search, Settings, Target, TrendingUp, User, UtensilsCrossed, X } from 'lucide-react'
 import { Logo } from './Logo'
 import { Button } from '@/components/ui'
 import { useAppStore } from '@/store/app-store'
@@ -26,5 +26,5 @@ export function AppShell(){const {sidebarCollapsed,toggleSidebar,mobileOpen,setM
  </div>}
 
 const nutritionTabs=[{to:'/nutrition/search',label:'Food Search',icon:Apple},{to:'/nutrition/diary',label:'Meal Prep',icon:UtensilsCrossed},{to:'/nutrition/saved',label:'Saved',icon:Bookmark},{to:'/recipes',label:'Recipes',icon:BookOpen},{to:'/nutrition/targets',label:'Targets',icon:Target}]
-const workoutTabs=[{to:'/workouts/plans',label:'Plans',icon:Dumbbell},{to:'/workouts/exercises',label:'Exercises',icon:Library},{to:'/workouts/history',label:'History',icon:History}]
+const workoutTabs=[{to:'/workouts/plans',label:'Plans',icon:Dumbbell},{to:'/workouts/calendar',label:'Calendar',icon:CalendarDays},{to:'/workouts/exercises',label:'Exercises',icon:Library},{to:'/workouts/history',label:'History',icon:History}]
 function FeatureTabs({path}:{path:string}){const tabs=path.startsWith('/nutrition')||path.startsWith('/recipes')?nutritionTabs:path.startsWith('/workouts')?workoutTabs:null;if(!tabs)return null;return <div className="-mx-1 mb-6 flex gap-1 overflow-x-auto pb-1">{tabs.map(tab=><NavLink key={tab.to} to={tab.to} className={({isActive})=>cn('flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold transition',isActive?'bg-slate-900 text-white dark:bg-white dark:text-slate-900':'text-slate-500 hover:bg-white dark:hover:bg-slate-900')}><tab.icon className="h-3.5 w-3.5"/>{tab.label}</NavLink>)}</div>}

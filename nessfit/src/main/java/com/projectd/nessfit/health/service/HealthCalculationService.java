@@ -28,6 +28,8 @@ public class HealthCalculationService {
         BigDecimal weight = profile.getCurrentWeightKg();
         BigDecimal height = profile.getHeightCm();
         BigDecimal ageValue = BigDecimal.valueOf(age);
+        /* BMR miffin
+        BMR = 10x weight + 6.25x height - 5x age + 5 (for males) or -161 (for females) */
         BigDecimal bmrValue = weight.multiply(BigDecimal.TEN)
                 .add(height.multiply(BigDecimal.valueOf(6.25)))
                 .subtract(ageValue.multiply(BigDecimal.valueOf(5)))

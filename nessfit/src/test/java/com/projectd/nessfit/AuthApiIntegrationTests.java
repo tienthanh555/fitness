@@ -2,6 +2,8 @@ package com.projectd.nessfit;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
 
 import jakarta.servlet.http.Cookie;
 
@@ -291,6 +293,98 @@ class AuthApiIntegrationTests {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.name").value("Updated Test Food"));
         mockMvc.perform(delete("/admin/foods/" + foodId).header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void workoutPlansCalendarAndCompletionUseTheWeeklySchedule() throws Exception {
+        String email = "workout-" + Instant.now().toEpochMilli() + "@example.com";
+        String registrationBody = mockMvc.perform(post("/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonMapper.writeValueAsString(new RegistrationPayload("Workout Member", email, "Member123"))))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        String accessToken = jsonMapper.readTree(registrationBody).path("data").path("accessToken").asText();
+
+        String today = LocalDate.now().getDayOfWeek().name();
+        String tomorrow = LocalDate.now().plusDays(1).getDayOfWeek().name();
+        String planPayload = jsonMapper.writeValueAsString(Map.of(
+                "name", "Integration Weekly Plan",
+                "goal", "Build strength",
+                "description", "A plan created by the API integration test",
+                "status", "ACTIVE",
+                "days", List.of(
+                        Map.of("dayOfWeek", today, "restDay", false, "title", "Test workout", "exercises", List.of(
+                                Map.of("exerciseId", "20000000-0000-0000-0000-000000000001", "sets", 3, "reps", 10))),
+                        Map.of("dayOfWeek", tomorrow, "restDay", true, "title", "Recovery", "exercises", List.of()))));
+
+        String createdPlan = mockMvc.perform(post("/workouts/plans")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(planPayload))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.status").value("ACTIVE"))
+                .andReturn().getResponse().getContentAsString();
+        var createdPlanNode = jsonMapper.readTree(createdPlan).path("data");
+        assertThat(createdPlanNode.path("days").toString()).contains(today);
+        for (var dayNode : createdPlanNode.path("days")) {
+            if (today.equals(dayNode.path("dayOfWeek").asText())) {
+                assertThat(dayNode.path("exercises").get(0).path("trackingType").asText()).isEqualTo("REPS");
+                assertThat(dayNode.path("exercises").get(0).path("exerciseAvailable").asBoolean()).isTrue();
+            }
+        }
+        String planId = jsonMapper.readTree(createdPlan).path("data").path("id").asText();
+
+        mockMvc.perform(get("/workouts/calendar?from=" + LocalDate.now() + "&to=" + LocalDate.now())
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].planned").value(true))
+                .andExpect(jsonPath("$.data[0].completed").value(false));
+
+        mockMvc.perform(post("/workouts/completions")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonMapper.writeValueAsString(Map.of("scheduledDate", LocalDate.now()))))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.planId").value(planId))
+                .andExpect(jsonPath("$.data.scheduledDate").value(LocalDate.now().toString()));
+
+        mockMvc.perform(get("/workouts/history").header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()").value(1));
+        mockMvc.perform(delete("/workouts/completions/" + LocalDate.now())
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void administratorCanCreateAndRejectDuplicateExercises() throws Exception {
+        String email = "workout-admin-" + Instant.now().toEpochMilli() + "@example.com";
+        userRepository.save(new AppUser(email, "Workout Administrator", passwordEncoder.encode("AdminPass1"), Role.ADMIN));
+        String loginBody = mockMvc.perform(post("/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonMapper.writeValueAsString(new LoginPayload(email, "AdminPass1"))))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String accessToken = jsonMapper.readTree(loginBody).path("data").path("accessToken").asText();
+        mockMvc.perform(get("/admin/exercises").header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken))
+                .andExpect(status().isOk());
+
+        String exercisePayload = jsonMapper.writeValueAsString(Map.of(
+                "name", "Integration Cable Fly",
+                "muscleGroup", "CHEST",
+                "equipment", "CABLE",
+                "difficulty", "BEGINNER",
+                "trackingType", "REPS",
+                "instructions", List.of("Stand tall", "Press the handles together"),
+                "active", true));
+        mockMvc.perform(post("/admin/exercises")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+                        .contentType(MediaType.APPLICATION_JSON).content(exercisePayload))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.name").value("Integration Cable Fly"));
+        mockMvc.perform(post("/admin/exercises")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+                        .contentType(MediaType.APPLICATION_JSON).content(exercisePayload))
+                .andExpect(status().isConflict());
     }
 
     private record RegistrationPayload(String fullName, String email, String password) {

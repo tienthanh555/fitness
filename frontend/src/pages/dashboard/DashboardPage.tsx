@@ -3,7 +3,6 @@ import axios from "axios";
 import {
   ArrowRight,
   Bot,
-  CalendarCheck,
   Dumbbell,
   Flame,
   Plus,
@@ -15,7 +14,7 @@ import { Link } from "react-router-dom";
 import { CaloriesChart, WeightChart } from "@/components/charts";
 import { ErrorState, MetricProgress, SectionTitle } from "@/components/common";
 import { Badge, Button, Card, Skeleton } from "@/components/ui";
-import { dashboardService, type DashboardSummary } from "@/services";
+import { dashboardService, type DashboardSummary, type WorkoutCalendarDayApi, type WorkoutPlanApi, workoutService } from "@/services";
 import { useAppStore } from "@/store/app-store";
 import { formatNumber } from "@/utils";
 
@@ -42,13 +41,28 @@ function mealLabel(value: string) {
 export function DashboardPage() {
   const fullName = useAppStore((state) => state.authUser?.fullName ?? "there");
   const [dashboard, setDashboard] = useState<DashboardSummary | null>(null);
+  const [workoutPlan, setWorkoutPlan] = useState<WorkoutPlanApi | null>(null);
+  const [workoutDay, setWorkoutDay] = useState<WorkoutCalendarDayApi | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      setDashboard(await dashboardService.summary(today()));
+      const currentDate = today();
+      setDashboard(await dashboardService.summary(currentDate));
+      try {
+        const [plans, days] = await Promise.all([
+          workoutService.plans(),
+          workoutService.calendar({ from: currentDate, to: currentDate }),
+        ]);
+        setWorkoutPlan(plans.find((plan) => plan.status === "ACTIVE") ?? null);
+        setWorkoutDay(days[0] ?? null);
+      } catch {
+        // The dashboard remains usable if workout data is temporarily unavailable.
+        setWorkoutPlan(null);
+        setWorkoutDay(null);
+      }
     } catch (requestError) {
       setError(errorMessage(requestError));
     } finally {
@@ -96,7 +110,7 @@ export function DashboardPage() {
         </Card>
         <Card className="p-6 xl:col-span-6"><div className="mb-5 flex items-center justify-between"><div><p className="text-sm font-medium text-slate-500">Macronutrients</p><p className="mt-1 font-bold">Today's balance</p></div><Badge tone="green">On track</Badge></div><div className="space-y-4"><MetricProgress label="Protein" current={nutrition.proteinGrams} target={targetProtein} unit="g" /><MetricProgress label="Carbs" current={nutrition.carbohydratesGrams} target={targetCarbs} unit="g" color="bg-violet-500" /><MetricProgress label="Fat" current={nutrition.fatGrams} target={targetFat} unit="g" color="bg-amber-500" /></div></Card>
         <Card className="p-6 xl:col-span-4"><div className="flex items-start justify-between"><div><p className="text-sm text-slate-500">Weight progress</p><p className="mt-1 text-3xl font-bold">{formatNumber(dashboard.currentWeightKg, 1)} <span className="text-base text-slate-400">kg</span></p><p className="mt-1 text-sm font-semibold text-brand-600">{weightDirection} {formatNumber(weightChange, 1)} kg since first measurement</p></div><span className="grid h-10 w-10 place-items-center rounded-xl bg-brand-50 text-brand-600"><Scale className="h-5 w-5" /></span></div><div className="mt-2"><WeightChart data={weightChart} /></div><div className="flex justify-between text-xs text-slate-500"><span>Start {formatNumber(dashboard.startingWeightKg, 1)} kg</span><span>{targetLabel}</span></div></Card>
-        <MockWorkoutCard />
+        <DashboardWorkoutCard plan={workoutPlan} day={workoutDay} />
         <MockStreakCard />
       </div>
       <div className="mt-7 grid gap-5 xl:grid-cols-[1.65fr_1fr]"><Card className="p-5 md:p-6"><SectionTitle title="Nutrition overview" description="Calories consumed versus your daily target" /><CaloriesChart data={calorieChart} /><div className="mt-2 flex gap-5 text-xs text-slate-500"><span className="flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-full bg-brand-500" />Consumed</span><span className="flex items-center gap-2"><i className="h-0.5 w-5 bg-slate-400" />Target</span></div></Card><AIInsight /></div>
@@ -110,8 +124,15 @@ function CalorieRing({ current, target }: { current: number; target: number }) {
   return <div className="grid h-24 w-24 shrink-0 place-items-center rounded-full" style={{ background: `conic-gradient(#4dbb87 ${percentage}%,#29362f 0)` }}><div className="grid h-[72px] w-[72px] place-items-center rounded-full bg-slate-950 text-center"><div><p className="text-lg font-bold">{Math.round(percentage)}%</p><p className="text-[9px] text-slate-500">consumed</p></div></div></div>;
 }
 
-function MockWorkoutCard() {
-  return <Card className="relative overflow-hidden p-6 xl:col-span-5"><div className="absolute right-0 top-0 h-full w-1.5 bg-brand-500" /><div className="flex items-center justify-between"><div><p className="text-sm text-slate-500">Today's workout</p><h3 className="mt-1 text-2xl font-bold">Push Day</h3></div><span className="grid h-12 w-12 place-items-center rounded-2xl bg-brand-50 text-brand-600"><Dumbbell className="h-6 w-6" /></span></div><div className="mt-5 flex flex-wrap gap-4 text-sm text-slate-500"><span className="flex items-center gap-1.5"><CalendarCheck className="h-4 w-4" />6 exercises</span><span>~65 minutes</span><span>Intermediate</span></div><Link to="/workouts/session/session-push"><Button className="mt-6">Start Workout <ArrowRight className="h-4 w-4" /></Button></Link></Card>;
+function DashboardWorkoutCard({ plan, day }: { plan: WorkoutPlanApi | null; day: WorkoutCalendarDayApi | null }) {
+  const planDay = plan && day ? plan.days.find((item) => item.dayOfWeek === day.dayOfWeek) : null;
+  if (!plan) {
+    return <Card className="relative overflow-hidden p-6 xl:col-span-5"><div className="absolute right-0 top-0 h-full w-1.5 bg-brand-500" /><div className="flex items-center justify-between"><div><p className="text-sm text-slate-500">Today's workout</p><h3 className="mt-1 text-2xl font-bold">No active plan</h3></div><span className="grid h-12 w-12 place-items-center rounded-2xl bg-brand-50 text-brand-600"><Dumbbell className="h-6 w-6" /></span></div><p className="mt-5 text-sm text-slate-500">Create and activate a weekly plan to see today's schedule here.</p><Link to="/workouts/plans/create"><Button className="mt-6">Create workout plan <ArrowRight className="h-4 w-4" /></Button></Link></Card>;
+  }
+  const restDay = day?.restDay ?? !planDay;
+  const title = restDay ? "Rest day" : day?.title || planDay?.title || "Workout day";
+  const exerciseCount = planDay?.exercises.length ?? 0;
+  return <Card className="relative overflow-hidden p-6 xl:col-span-5"><div className="absolute right-0 top-0 h-full w-1.5 bg-brand-500" /><div className="flex items-center justify-between"><div><p className="text-sm text-slate-500">Today's workout</p><h3 className="mt-1 text-2xl font-bold">{title}</h3></div><span className="grid h-12 w-12 place-items-center rounded-2xl bg-brand-50 text-brand-600"><Dumbbell className="h-6 w-6" /></span></div><div className="mt-5 flex flex-wrap gap-4 text-sm text-slate-500"><span>{restDay ? "Recovery" : `${exerciseCount} exercise${exerciseCount === 1 ? "" : "s"}`}</span>{day?.completed && <Badge tone="green">Completed</Badge>}</div><Link to="/workouts/calendar"><Button className="mt-6">Open calendar <ArrowRight className="h-4 w-4" /></Button></Link></Card>;
 }
 
 function MockStreakCard() {
