@@ -10,9 +10,14 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.projectd.nessfit.food.domain.Food;
+import com.projectd.nessfit.food.domain.FoodSourceProvider;
 
 public interface FoodRepository extends JpaRepository<Food, UUID> {
     Optional<Food> findByNameIgnoreCase(String name);
+    Optional<Food> findBySourceProviderAndExternalId(FoodSourceProvider sourceProvider, String externalId);
+    Optional<Food> findFirstByNameIgnoreCaseAndCaloriesPer100gAndProteinPer100gAndCarbohydratesPer100gAndFatPer100g(
+            String name, java.math.BigDecimal caloriesPer100g, java.math.BigDecimal proteinPer100g,
+            java.math.BigDecimal carbohydratesPer100g, java.math.BigDecimal fatPer100g);
     Page<Food> findByNameContainingIgnoreCase(String name, Pageable pageable);
 
     @Query("""

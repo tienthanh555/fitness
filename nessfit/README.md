@@ -13,6 +13,8 @@
 3. Run tests with `./gradlew.bat clean test`.
 4. Start the API with `./gradlew.bat bootRun`.
 
+For external food search/import, add `USDA_API_KEY` and `OPEN_FOOD_FACTS_USER_AGENT` to the same `nessfit/.env` file. The USDA key is optional: USDA is attempted first and Open Food Facts is used automatically when USDA is unavailable or returns no results. Never commit `.env`.
+
 ## Local endpoints
 
 - Health: `http://localhost:8080/api/actuator/health`
@@ -36,6 +38,9 @@
 - `GET /api/users/me/health-profile`, `GET /api/users/me/nutrition-targets`, `POST /api/users/me/nutrition-targets/recalculate`
 - `GET /api/users/me/weight-history` returns the user's weight history created from onboarding updates.
 - `GET /api/admin/users`, `GET /api/admin/users/{id}`, `PATCH /api/admin/users/{id}/lock`, `PATCH /api/admin/users/{id}/unlock`, `DELETE /api/admin/users/{id}`
+- `GET /api/admin/foods/external/search?query=...` searches USDA first and falls back to Open Food Facts; use `barcode=...` for barcode lookup.
+- `POST /api/admin/foods/import` imports one or more external references and returns per-item `IMPORTED`, `ALREADY_IMPORTED` or `FAILED` results.
+- `POST /api/admin/foods/{id}/sync` manually refreshes an imported food from its original provider.
 
 ## Health profile calculation rules
 

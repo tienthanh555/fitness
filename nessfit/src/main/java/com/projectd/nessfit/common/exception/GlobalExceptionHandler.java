@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import com.projectd.nessfit.common.response.ApiError;
+import com.projectd.nessfit.food.external.ExternalFoodProviderException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -56,6 +57,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(BadRequestException.class)
     ResponseEntity<ApiError> handleBadRequest(BadRequestException exception, HttpServletRequest request) {
         return error(HttpStatus.BAD_REQUEST, "BAD_REQUEST", exception.getMessage(), request);
+    }
+
+    @ExceptionHandler(ExternalFoodProviderException.class)
+    ResponseEntity<ApiError> handleExternalProvider(ExternalFoodProviderException exception, HttpServletRequest request) {
+        return error(HttpStatus.BAD_GATEWAY, "EXTERNAL_PROVIDER_ERROR", exception.getMessage(), request);
     }
 
     @ExceptionHandler(AuthenticationFailedException.class)

@@ -99,6 +99,11 @@ export interface FoodApi {
   sugarPer100g: number;
   sodiumMgPer100g: number;
   active: boolean;
+  sourceProvider: "INTERNAL" | "USDA" | "OPEN_FOOD_FACTS";
+  externalId: string | null;
+  sourceUrl: string | null;
+  sourceUpdatedAt: string | null;
+  lastImportedAt: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -154,6 +159,47 @@ export interface FoodRequest {
   sugarPer100g: number;
   sodiumMgPer100g: number;
   active: boolean;
+}
+export interface ExternalFoodSearchItem {
+  provider: "USDA" | "OPEN_FOOD_FACTS";
+  externalId: string;
+  name: string | null;
+  caloriesPer100g: number | null;
+  proteinPer100g: number | null;
+  carbohydratesPer100g: number | null;
+  fatPer100g: number | null;
+  fiberPer100g: number | null;
+  sugarPer100g: number | null;
+  sodiumMgPer100g: number | null;
+  sourceUrl: string | null;
+  sourceUpdatedAt: string | null;
+  alreadyImported: boolean;
+  importedFoodId: string | null;
+  duplicateReason: string | null;
+}
+export interface ExternalFoodSearchResponse {
+  provider: "USDA" | "OPEN_FOOD_FACTS";
+  fallbackUsed: boolean;
+  totalElements: number;
+  items: ExternalFoodSearchItem[];
+}
+export interface ExternalFoodReference {
+  provider: "USDA" | "OPEN_FOOD_FACTS";
+  externalId: string;
+}
+export interface FoodImportItemResponse {
+  provider: string;
+  externalId: string;
+  name: string | null;
+  status: "IMPORTED" | "ALREADY_IMPORTED" | "FAILED";
+  message: string;
+  foodId: string | null;
+}
+export interface FoodImportResponse {
+  results: FoodImportItemResponse[];
+  importedCount: number;
+  alreadyImportedCount: number;
+  failedCount: number;
 }
 export const nutritionService = {
   diary: (date?: string) =>
@@ -245,6 +291,12 @@ export const adminFoodService = {
     apiClient
       .delete<ApiEnvelope<{ message: string }>>(`/admin/foods/${id}`)
       .then(unwrap),
+  externalSearch: (params: { query?: string; barcode?: string; provider?: "USDA" | "OPEN_FOOD_FACTS"; page?: number; size?: number } = {}) =>
+    apiClient.get<ApiEnvelope<ExternalFoodSearchResponse>>("/admin/foods/external/search", { params }).then(unwrap),
+  importExternal: (items: ExternalFoodReference[]) =>
+    apiClient.post<ApiEnvelope<FoodImportResponse>>("/admin/foods/import", { items }).then(unwrap),
+  sync: (id: string) =>
+    apiClient.post<ApiEnvelope<FoodApi>>(`/admin/foods/${id}/sync`).then(unwrap),
 };
 export const recipeService = {
   list: () => apiClient.get("/recipes"),

@@ -1,9 +1,12 @@
 package com.projectd.nessfit.food.domain;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 
 import com.projectd.nessfit.common.persistence.BaseEntity;
@@ -29,6 +32,16 @@ public class Food extends BaseEntity {
     private BigDecimal sodiumMgPer100g;
     @Column(nullable = false)
     private boolean active;
+    @Enumerated(EnumType.STRING) @Column(name = "source_provider", nullable = false, length = 30)
+    private FoodSourceProvider sourceProvider;
+    @Column(name = "external_id", length = 200)
+    private String externalId;
+    @Column(name = "source_url", columnDefinition = "text")
+    private String sourceUrl;
+    @Column(name = "source_updated_at")
+    private Instant sourceUpdatedAt;
+    @Column(name = "last_imported_at")
+    private Instant lastImportedAt;
 
     protected Food() { }
 
@@ -37,6 +50,7 @@ public class Food extends BaseEntity {
             BigDecimal sugarPer100g, BigDecimal sodiumMgPer100g, boolean active) {
         update(name, caloriesPer100g, proteinPer100g, carbohydratesPer100g, fatPer100g,
                 fiberPer100g, sugarPer100g, sodiumMgPer100g, active);
+        this.sourceProvider = FoodSourceProvider.INTERNAL;
     }
 
     public void update(String name, BigDecimal caloriesPer100g, BigDecimal proteinPer100g,
@@ -62,4 +76,24 @@ public class Food extends BaseEntity {
     public BigDecimal getSugarPer100g() { return sugarPer100g; }
     public BigDecimal getSodiumMgPer100g() { return sodiumMgPer100g; }
     public boolean isActive() { return active; }
+
+    public void importFrom(String name, BigDecimal caloriesPer100g, BigDecimal proteinPer100g,
+            BigDecimal carbohydratesPer100g, BigDecimal fatPer100g, BigDecimal fiberPer100g,
+            BigDecimal sugarPer100g, BigDecimal sodiumMgPer100g, boolean active,
+            FoodSourceProvider sourceProvider, String externalId, String sourceUrl,
+            Instant sourceUpdatedAt, Instant importedAt) {
+        update(name, caloriesPer100g, proteinPer100g, carbohydratesPer100g, fatPer100g,
+                fiberPer100g, sugarPer100g, sodiumMgPer100g, active);
+        this.sourceProvider = sourceProvider;
+        this.externalId = externalId;
+        this.sourceUrl = sourceUrl;
+        this.sourceUpdatedAt = sourceUpdatedAt;
+        this.lastImportedAt = importedAt;
+    }
+
+    public FoodSourceProvider getSourceProvider() { return sourceProvider; }
+    public String getExternalId() { return externalId; }
+    public String getSourceUrl() { return sourceUrl; }
+    public Instant getSourceUpdatedAt() { return sourceUpdatedAt; }
+    public Instant getLastImportedAt() { return lastImportedAt; }
 }

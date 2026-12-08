@@ -17,12 +17,19 @@ public record FoodResponse(
         BigDecimal sugarPer100g,
         BigDecimal sodiumMgPer100g,
         boolean active,
+        String sourceProvider,
+        String externalId,
+        String sourceUrl,
+        Instant sourceUpdatedAt,
+        Instant lastImportedAt,
         Instant createdAt,
         Instant updatedAt
 ) {
     public static FoodResponse from(Food food) {
         return new FoodResponse(food.getId(), food.getName(), food.getCaloriesPer100g(), food.getProteinPer100g(),
                 food.getCarbohydratesPer100g(), food.getFatPer100g(), food.getFiberPer100g(), food.getSugarPer100g(),
-                food.getSodiumMgPer100g(), food.isActive(), food.getCreatedAt(), food.getUpdatedAt());
+                food.getSodiumMgPer100g(), food.isActive(), food.getSourceProvider().name(), food.getExternalId(),
+                food.getSourceUrl(), food.getSourceUpdatedAt(), food.getLastImportedAt(), food.getCreatedAt(),
+                food.getUpdatedAt());
     }
 }
