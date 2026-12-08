@@ -75,6 +75,7 @@ public class UsdaFoodProvider implements ExternalFoodProvider {
                 nutrient(nutrients, 1005, "carbohydrate"), nutrient(nutrients, 1004, "total lipid", "fat"),
                 nutrient(nutrients, 1079, "fiber"), nutrient(nutrients, 2000, "sugars"),
                 nutrient(nutrients, 1093, "sodium"),
+                tags(food.path("allergens")),
                 id == null ? null : "https://fdc.nal.usda.gov/food-details/" + id + "/nutrients",
                 instant(food, "publicationDate"));
     }
@@ -102,6 +103,12 @@ public class UsdaFoodProvider implements ExternalFoodProvider {
         if (value == null || value.isBlank()) return null;
         try { return LocalDate.parse(value).atStartOfDay(ZoneOffset.UTC).toInstant(); }
         catch (RuntimeException ignored) { return null; }
+    }
+
+    private List<String> tags(JsonNode node) {
+        if (node == null || node.isMissingNode() || node.isNull()) return List.of();
+        return java.util.Arrays.stream(node.asText().split(",|;"))
+                .map(String::trim).filter(value -> !value.isBlank()).toList();
     }
 
     private JsonNode read(String body) {

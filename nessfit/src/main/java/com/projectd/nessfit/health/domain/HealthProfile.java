@@ -3,6 +3,9 @@ package com.projectd.nessfit.health.domain;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;
+import java.util.Arrays;
+import java.util.List;
+import java.util.stream.Collectors;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -33,6 +36,8 @@ public class HealthProfile extends BaseEntity {
     private BigDecimal targetWeightKg;
     @Column(name = "onboarding_completed", nullable = false)
     private boolean onboardingCompleted;
+    @Column(nullable = false, columnDefinition = "text")
+    private String allergies = "";
 
     protected HealthProfile() { }
 
@@ -45,6 +50,11 @@ public class HealthProfile extends BaseEntity {
 
     public void update(Gender gender, LocalDate dateOfBirth, BigDecimal heightCm, BigDecimal currentWeightKg,
             ActivityLevel activityLevel, HealthGoal goal, BigDecimal targetWeightKg) {
+        update(gender, dateOfBirth, heightCm, currentWeightKg, activityLevel, goal, targetWeightKg, getAllergies());
+    }
+
+    public void update(Gender gender, LocalDate dateOfBirth, BigDecimal heightCm, BigDecimal currentWeightKg,
+            ActivityLevel activityLevel, HealthGoal goal, BigDecimal targetWeightKg, List<String> allergies) {
         this.gender = gender;
         this.dateOfBirth = dateOfBirth;
         this.heightCm = heightCm;
@@ -52,6 +62,7 @@ public class HealthProfile extends BaseEntity {
         this.activityLevel = activityLevel;
         this.goal = goal;
         this.targetWeightKg = targetWeightKg;
+        this.allergies = normalizeAllergies(allergies);
     }
 
     public void completeOnboarding() { this.onboardingCompleted = true; }
@@ -64,4 +75,13 @@ public class HealthProfile extends BaseEntity {
     public HealthGoal getGoal() { return goal; }
     public BigDecimal getTargetWeightKg() { return targetWeightKg; }
     public boolean isOnboardingCompleted() { return onboardingCompleted; }
+    public List<String> getAllergies() {
+        if (allergies == null || allergies.isBlank()) return List.of();
+        return Arrays.stream(allergies.split(",")).map(String::trim).filter(value -> !value.isBlank()).toList();
+    }
+    private String normalizeAllergies(List<String> values) {
+        if (values == null) return "";
+        return values.stream().map(value -> value == null ? "" : value.trim().toLowerCase())
+                .filter(value -> !value.isBlank()).distinct().collect(Collectors.joining(","));
+    }
 }

@@ -45,7 +45,7 @@ public class OpenFoodFactsProvider implements ExternalFoodProvider {
                 .queryParam("search_terms", query)
                 .queryParam("page", page + 1)
                 .queryParam("page_size", size)
-                .queryParam("fields", "code,product_name,product_name_en,brands,nutriments,url,last_modified_t")
+                .queryParam("fields", "code,product_name,product_name_en,brands,nutriments,allergens_tags,url,last_modified_t")
                 .build().encode().toUri();
         JsonNode root = read(httpClient.get(uri, Map.of("User-Agent", userAgent), "Open Food Facts"));
         List<ExternalFoodItem> results = new ArrayList<>();
@@ -59,7 +59,7 @@ public class OpenFoodFactsProvider implements ExternalFoodProvider {
     @Override
     public ExternalFoodItem get(String externalId) {
         URI uri = UriComponentsBuilder.fromUriString(baseUrl).path("/api/v2/product/{barcode}")
-                .queryParam("fields", "code,product_name,product_name_en,brands,nutriments,url,last_modified_t,status")
+                .queryParam("fields", "code,product_name,product_name_en,brands,nutriments,allergens_tags,url,last_modified_t,status")
                 .buildAndExpand(externalId).encode().toUri();
         JsonNode root = read(httpClient.get(uri, Map.of("User-Agent", userAgent), "Open Food Facts"));
         if (root.path("status").asInt(1) == 0 || root.path("product").isMissingNode()) return null;
@@ -84,7 +84,7 @@ public class OpenFoodFactsProvider implements ExternalFoodProvider {
         return new ExternalFoodItem(provider(), id, name, energy,
                 decimal(nutrients, "proteins_100g"), decimal(nutrients, "carbohydrates_100g"),
                 decimal(nutrients, "fat_100g"), decimal(nutrients, "fiber_100g"),
-                decimal(nutrients, "sugars_100g"), sodium,
+                decimal(nutrients, "sugars_100g"), sodium, tags(product.path("allergens_tags")),
                 firstText(product, "url") == null || firstText(product, "url").isBlank()
                         ? (id == null ? null : "https://world.openfoodfacts.org/product/" + id)
                         : firstText(product, "url"),
@@ -114,5 +114,15 @@ public class OpenFoodFactsProvider implements ExternalFoodProvider {
         if (value.isMissingNode() || value.isNull()) return null;
         try { return value.isNumber() ? value.decimalValue() : new BigDecimal(value.asText()); }
         catch (RuntimeException ignored) { return null; }
+    }
+
+    private List<String> tags(JsonNode node) {
+        if (node == null || node.isMissingNode() || node.isNull() || !node.isArray()) return List.of();
+        List<String> values = new ArrayList<>();
+        for (JsonNode item : node) {
+            String value = item.asText("").replaceFirst("^[a-z]{2}:", "").replace('-', ' ').trim();
+            if (!value.isBlank()) values.add(value);
+        }
+        return values;
     }
 }

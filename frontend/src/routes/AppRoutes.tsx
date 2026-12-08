@@ -18,6 +18,7 @@ const FoodDetailPage=lazy(()=>import('@/pages/nutrition/NutritionApiPages').then
 const FoodDiaryPage=lazy(()=>import('@/pages/nutrition/NutritionApiPages').then(m=>({default:m.FoodDiaryPage})))
 const SavedFoodsPage=lazy(()=>import('@/pages/nutrition/NutritionApiPages').then(m=>({default:m.SavedFoodsPage})))
 const NutritionTargetsPage=lazy(()=>import('@/pages/nutrition/NutritionPages').then(m=>({default:m.NutritionTargetsPage})))
+const MealPlanPage=lazy(()=>import('@/pages/mealplans/MealPlanPage').then(m=>({default:m.MealPlanPage})))
 const RecipesPage=lazy(()=>import('@/pages/recipes/RecipePages').then(m=>({default:m.RecipesPage})))
 const RecipeDetailPage=lazy(()=>import('@/pages/recipes/RecipePages').then(m=>({default:m.RecipeDetailPage})))
 const CreateRecipePage=lazy(()=>import('@/pages/recipes/RecipePages').then(m=>({default:m.CreateRecipePage})))
@@ -49,6 +50,7 @@ export const router=createBrowserRouter([
  {element:<ProtectedRoute><AppShell/></ProtectedRoute>,errorElement:<ErrorPage/>,children:[
   {path:'/dashboard',element:<DashboardPage/>},
   {path:'/nutrition/search',element:<FoodSearchPage/>},{path:'/nutrition/food/:id',element:<FoodDetailPage/>},{path:'/nutrition/diary',element:<FoodDiaryPage/>},{path:'/nutrition/saved',element:<SavedFoodsPage/>},{path:'/nutrition/targets',element:<NutritionTargetsPage/>},
+  {path:'/meal-plans',element:<MealPlanPage/>},
   {path:'/recipes',element:<RecipesPage/>},{path:'/recipes/create',element:<CreateRecipePage/>},{path:'/recipes/:id',element:<RecipeDetailPage/>},
   {path:'/progress',element:<ProgressPage/>},
   {path:'/workouts/exercises',element:<ExerciseLibraryPage/>},{path:'/workouts/exercises/:id',element:<ExerciseDetailPage/>},{path:'/workouts/plans',element:<WorkoutPlansPage/>},{path:'/workouts/plans/create',element:<CreateWorkoutPlanPage/>},{path:'/workouts/plans/:id/edit',element:<CreateWorkoutPlanPage/>},{path:'/workouts/calendar',element:<WorkoutCalendarPage/>},{path:'/workouts/session/:id',element:<WorkoutSessionPage/>},{path:'/workouts/history',element:<WorkoutHistoryPage/>},

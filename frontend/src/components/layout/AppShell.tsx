@@ -7,7 +7,7 @@ import { useAppStore } from '@/store/app-store'
 import { cn } from '@/utils'
 
 const nav=[
- {label:'Dashboard',to:'/dashboard',icon:Gauge},{label:'Nutrition',to:'/nutrition/search',icon:Apple},{label:'Meal Prep',to:'/nutrition/diary',icon:UtensilsCrossed},
+ {label:'Dashboard',to:'/dashboard',icon:Gauge},{label:'Nutrition',to:'/nutrition/search',icon:Apple},{label:'Meal Plan',to:'/meal-plans',icon:CalendarDays},{label:'Meal Prep',to:'/nutrition/diary',icon:UtensilsCrossed},
  {label:'Progress',to:'/progress',icon:TrendingUp},{label:'Workout',to:'/workouts/plans',icon:Dumbbell},
  {label:'AI Assistant',to:'/ai',icon:Bot},{label:'Notifications',to:'/notifications',icon:Bell},{label:'Profile',to:'/profile',icon:User},
 ]

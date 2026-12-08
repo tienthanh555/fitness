@@ -2,6 +2,8 @@ package com.projectd.nessfit.food.domain;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Arrays;
+import java.util.List;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -42,6 +44,8 @@ public class Food extends BaseEntity {
     private Instant sourceUpdatedAt;
     @Column(name = "last_imported_at")
     private Instant lastImportedAt;
+    @Column(name = "allergen_tags", nullable = false, columnDefinition = "text")
+    private String allergenTags = "";
 
     protected Food() { }
 
@@ -51,6 +55,7 @@ public class Food extends BaseEntity {
         update(name, caloriesPer100g, proteinPer100g, carbohydratesPer100g, fatPer100g,
                 fiberPer100g, sugarPer100g, sodiumMgPer100g, active);
         this.sourceProvider = FoodSourceProvider.INTERNAL;
+        this.allergenTags = "";
     }
 
     public void update(String name, BigDecimal caloriesPer100g, BigDecimal proteinPer100g,
@@ -82,6 +87,16 @@ public class Food extends BaseEntity {
             BigDecimal sugarPer100g, BigDecimal sodiumMgPer100g, boolean active,
             FoodSourceProvider sourceProvider, String externalId, String sourceUrl,
             Instant sourceUpdatedAt, Instant importedAt) {
+        importFrom(name, caloriesPer100g, proteinPer100g, carbohydratesPer100g, fatPer100g, fiberPer100g,
+                sugarPer100g, sodiumMgPer100g, active, sourceProvider, externalId, sourceUrl, sourceUpdatedAt,
+                importedAt, List.of());
+    }
+
+    public void importFrom(String name, BigDecimal caloriesPer100g, BigDecimal proteinPer100g,
+            BigDecimal carbohydratesPer100g, BigDecimal fatPer100g, BigDecimal fiberPer100g,
+            BigDecimal sugarPer100g, BigDecimal sodiumMgPer100g, boolean active,
+            FoodSourceProvider sourceProvider, String externalId, String sourceUrl,
+            Instant sourceUpdatedAt, Instant importedAt, List<String> allergens) {
         update(name, caloriesPer100g, proteinPer100g, carbohydratesPer100g, fatPer100g,
                 fiberPer100g, sugarPer100g, sodiumMgPer100g, active);
         this.sourceProvider = sourceProvider;
@@ -89,6 +104,7 @@ public class Food extends BaseEntity {
         this.sourceUrl = sourceUrl;
         this.sourceUpdatedAt = sourceUpdatedAt;
         this.lastImportedAt = importedAt;
+        this.allergenTags = normalizeTags(allergens);
     }
 
     public FoodSourceProvider getSourceProvider() { return sourceProvider; }
@@ -96,4 +112,13 @@ public class Food extends BaseEntity {
     public String getSourceUrl() { return sourceUrl; }
     public Instant getSourceUpdatedAt() { return sourceUpdatedAt; }
     public Instant getLastImportedAt() { return lastImportedAt; }
+    public List<String> getAllergenTags() {
+        if (allergenTags == null || allergenTags.isBlank()) return List.of();
+        return Arrays.stream(allergenTags.split(",")).map(String::trim).filter(value -> !value.isBlank()).toList();
+    }
+    private String normalizeTags(List<String> values) {
+        if (values == null) return "";
+        return values.stream().map(value -> value == null ? "" : value.trim().toLowerCase())
+                .filter(value -> !value.isBlank()).distinct().sorted().reduce((left, right) -> left + "," + right).orElse("");
+    }
 }

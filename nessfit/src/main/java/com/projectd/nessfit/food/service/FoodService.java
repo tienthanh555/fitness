@@ -56,6 +56,10 @@ public class FoodService {
         Food food = new Food(name, request.caloriesPer100g(), request.proteinPer100g(), request.carbohydratesPer100g(),
                 request.fatPer100g(), request.fiberPer100g(), request.sugarPer100g(), request.sodiumMgPer100g(),
                 request.active() == null || request.active());
+        food.importFrom(name, request.caloriesPer100g(), request.proteinPer100g(), request.carbohydratesPer100g(),
+                request.fatPer100g(), request.fiberPer100g(), request.sugarPer100g(), request.sodiumMgPer100g(),
+                request.active() == null || request.active(), com.projectd.nessfit.food.domain.FoodSourceProvider.INTERNAL,
+                null, null, null, null, request.allergens());
         return FoodResponse.from(foodRepository.save(food));
     }
 
@@ -69,6 +73,12 @@ public class FoodService {
         food.update(name, request.caloriesPer100g(), request.proteinPer100g(), request.carbohydratesPer100g(),
                 request.fatPer100g(), request.fiberPer100g(), request.sugarPer100g(), request.sodiumMgPer100g(),
                 request.active() == null || request.active());
+        if (request.allergens() != null) {
+            food.importFrom(name, request.caloriesPer100g(), request.proteinPer100g(), request.carbohydratesPer100g(),
+                    request.fatPer100g(), request.fiberPer100g(), request.sugarPer100g(), request.sodiumMgPer100g(),
+                    request.active() == null || request.active(), food.getSourceProvider(), food.getExternalId(),
+                    food.getSourceUrl(), food.getSourceUpdatedAt(), food.getLastImportedAt(), request.allergens());
+        }
         return FoodResponse.from(foodRepository.save(food));
     }
 

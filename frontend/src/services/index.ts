@@ -99,6 +99,7 @@ export interface FoodApi {
   sugarPer100g: number;
   sodiumMgPer100g: number;
   active: boolean;
+  allergens: string[];
   sourceProvider: "INTERNAL" | "USDA" | "OPEN_FOOD_FACTS";
   externalId: string | null;
   sourceUrl: string | null;
@@ -159,6 +160,7 @@ export interface FoodRequest {
   sugarPer100g: number;
   sodiumMgPer100g: number;
   active: boolean;
+  allergens?: string[];
 }
 export interface ExternalFoodSearchItem {
   provider: "USDA" | "OPEN_FOOD_FACTS";
@@ -275,6 +277,103 @@ export const savedFoodService = {
         ApiEnvelope<{ message: string }>
       >(`/users/me/saved-foods/${foodId}`)
       .then(unwrap),
+};
+export interface MealPlanItemApi {
+  id: string;
+  foodId: string;
+  foodName: string;
+  displayOrder: number;
+  quantityGrams: number;
+  calories: number;
+  proteinGrams: number;
+  carbohydratesGrams: number;
+  fatGrams: number;
+}
+export interface MealPlanMealApi {
+  mealType: MealType;
+  targetCalories: number;
+  targetProteinGrams: number;
+  targetCarbohydratesGrams: number;
+  targetFatGrams: number;
+  calories: number;
+  proteinGrams: number;
+  carbohydratesGrams: number;
+  fatGrams: number;
+  withinTolerance: boolean;
+  warning: string | null;
+  items: MealPlanItemApi[];
+}
+export interface MealPlanDayApi {
+  dayIndex: number;
+  date: string;
+  dayOfWeek: WorkoutDayName;
+  meals: MealPlanMealApi[];
+  calories: number;
+  proteinGrams: number;
+  carbohydratesGrams: number;
+  fatGrams: number;
+}
+export interface MealPlanApi {
+  id: string;
+  name: string;
+  status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+  startDate: string;
+  targetCalories: number;
+  targetProteinGrams: number;
+  targetCarbohydratesGrams: number;
+  targetFatGrams: number;
+  breakfastPercent: number;
+  lunchPercent: number;
+  dinnerPercent: number;
+  assistantNote: string | null;
+  days: MealPlanDayApi[];
+  withinTolerance: boolean;
+  warning: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+export interface MealPlanItemRequest {
+  foodId: string;
+  quantityGrams: number;
+  displayOrder?: number;
+}
+export interface MealPlanUpdateRequest {
+  name: string;
+  startDate: string;
+  status: MealPlanApi["status"];
+  calories: number;
+  proteinGrams: number;
+  carbohydratesGrams: number;
+  fatGrams: number;
+  breakfastPercent: number;
+  lunchPercent: number;
+  dinnerPercent: number;
+  days: { dayIndex: number; dayOfWeek: WorkoutDayName; meals: { mealType: MealType; items: MealPlanItemRequest[] }[] }[];
+}
+export interface MealPlanGenerateRequest {
+  startDate?: string;
+  name?: string;
+  calories?: number;
+  proteinGrams?: number;
+  carbohydratesGrams?: number;
+  fatGrams?: number;
+  breakfastPercent?: number;
+  lunchPercent?: number;
+  dinnerPercent?: number;
+}
+export const mealPlanService = {
+  list: () => apiClient.get<ApiEnvelope<MealPlanApi[]>>("/meal-plans").then(unwrap),
+  current: (date?: string) => apiClient.get<ApiEnvelope<MealPlanApi>>("/meal-plans/current", { params: date ? { date } : undefined }).then(unwrap),
+  get: (id: string) => apiClient.get<ApiEnvelope<MealPlanApi>>(`/meal-plans/${id}`).then(unwrap),
+  generate: (payload: MealPlanGenerateRequest) =>
+    apiClient.post<ApiEnvelope<MealPlanApi>>("/meal-plans/generate", payload).then(unwrap),
+  update: (id: string, payload: MealPlanUpdateRequest) => apiClient.put<ApiEnvelope<MealPlanApi>>(`/meal-plans/${id}`, payload).then(unwrap),
+  activate: (id: string) => apiClient.patch<ApiEnvelope<MealPlanApi>>(`/meal-plans/${id}/activate`).then(unwrap),
+  regenerate: (id: string, payload: { dayIndex: number; mealType: MealType }) => apiClient.post<ApiEnvelope<MealPlanApi>>(`/meal-plans/${id}/regenerate`, payload).then(unwrap),
+  moveItem: (id: string, payload: { itemId: string; sourceDayIndex: number; sourceMealType: MealType; targetDayIndex: number; targetMealType: MealType }) => apiClient.post<ApiEnvelope<MealPlanApi>>(`/meal-plans/${id}/move-item`, payload).then(unwrap),
+  addDayToDiary: (id: string, payload: { dayIndex: number; logDate?: string }) => apiClient.post<ApiEnvelope<FoodDiaryItemApi[]>>(`/meal-plans/${id}/diary`, payload).then(unwrap),
+  assistantSuggestions: (id: string, payload: { dayIndex: number; mealType: MealType }) => apiClient.post<ApiEnvelope<string>>(`/meal-plans/${id}/assistant-suggestions`, payload).then(unwrap),
+  archive: (id: string) => apiClient.delete<ApiEnvelope<null>>(`/meal-plans/${id}`).then(unwrap),
 };
 export const adminFoodService = {
   list: (params: { query?: string; page?: number; size?: number } = {}) =>
@@ -455,6 +554,7 @@ export interface HealthProfile {
   activityLevel: ActivityLevel;
   goal: HealthGoal;
   targetWeightKg: number | null;
+  allergies: string[];
   onboardingCompleted: boolean;
   bmi: number;
   nutritionTarget: NutritionTarget | null;
@@ -467,6 +567,7 @@ export interface OnboardingPayload {
   activityLevel: ActivityLevel;
   goal: HealthGoal;
   targetWeightKg: number | null;
+  allergies?: string[];
 }
 export interface WeightMeasurementApi {
   id: string;

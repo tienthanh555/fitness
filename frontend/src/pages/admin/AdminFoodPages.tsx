@@ -15,8 +15,9 @@ type FoodFormState = {
   sugarPer100g: string;
   sodiumMgPer100g: string;
   active: boolean;
+  allergens: string;
 };
-type NumericField = Exclude<keyof FoodFormState, "name" | "active">;
+type NumericField = Exclude<keyof FoodFormState, "name" | "active" | "allergens">;
 
 const emptyForm: FoodFormState = {
   name: "",
@@ -28,6 +29,7 @@ const emptyForm: FoodFormState = {
   sugarPer100g: "",
   sodiumMgPer100g: "",
   active: true,
+  allergens: "",
 };
 
 const numericFields: { key: NumericField; label: string; unit: string }[] = [
@@ -58,6 +60,7 @@ function formFromFood(food: FoodApi): FoodFormState {
     sugarPer100g: String(food.sugarPer100g),
     sodiumMgPer100g: String(food.sodiumMgPer100g),
     active: food.active,
+    allergens: food.allergens.join(", "),
   };
 }
 
@@ -72,6 +75,7 @@ function requestFromForm(form: FoodFormState): FoodRequest {
     sugarPer100g: Number(form.sugarPer100g),
     sodiumMgPer100g: Number(form.sodiumMgPer100g),
     active: form.active,
+    allergens: form.allergens.split(",").map((value) => value.trim()).filter(Boolean),
   };
 }
 
@@ -275,7 +279,7 @@ export function AdminFoodPage() {
         <form onSubmit={(event) => void submit(event)}>
           <div><Label htmlFor="food-name">Food name</Label><Input id="food-name" required maxLength={150} value={form.name} onChange={(event) => updateField("name", event.target.value)} placeholder="e.g. Chicken Breast, Roasted" /></div>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">{numericFields.map((field) => <div key={field.key}><Label htmlFor={field.key}>{field.label}</Label><Input id={field.key} required min={0} step="0.01" type="number" value={form[field.key]} onChange={(event) => updateField(field.key, event.target.value)} /><p className="mt-1 text-xs text-slate-400">{field.unit}</p></div>)}</div>
-          <label className="mt-4 flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={form.active} onChange={(event) => updateField("active", event.target.checked)} />Available for users</label>
+          <div className="mt-4"><Label htmlFor="food-allergens">Allergen tags</Label><Input id="food-allergens" value={form.allergens} onChange={(event) => updateField("allergens", event.target.value)} placeholder="Comma separated, e.g. peanuts, milk" /><p className="mt-1 text-xs text-slate-400">Used by the meal optimizer to exclude matching foods.</p></div><label className="mt-4 flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={form.active} onChange={(event) => updateField("active", event.target.checked)} />Available for users</label>
           <div className="mt-6 flex justify-end gap-2"><Button type="button" variant="secondary" onClick={() => setModalOpen(false)}>Cancel</Button><Button type="submit" loading={saving}>{selected ? "Save changes" : "Create food"}</Button></div>
         </form>
       </Modal>

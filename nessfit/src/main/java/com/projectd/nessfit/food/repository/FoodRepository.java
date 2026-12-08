@@ -13,6 +13,7 @@ import com.projectd.nessfit.food.domain.Food;
 import com.projectd.nessfit.food.domain.FoodSourceProvider;
 
 public interface FoodRepository extends JpaRepository<Food, UUID> {
+    java.util.List<Food> findAllByActiveTrueOrderByNameAsc();
     Optional<Food> findByNameIgnoreCase(String name);
     Optional<Food> findBySourceProviderAndExternalId(FoodSourceProvider sourceProvider, String externalId);
     Optional<Food> findFirstByNameIgnoreCaseAndCaloriesPer100gAndProteinPer100gAndCarbohydratesPer100gAndFatPer100g(

@@ -111,7 +111,7 @@ public class ExternalFoodService {
             food.importFrom(food.getName(), item.caloriesPer100g(), item.proteinPer100g(),
                     item.carbohydratesPer100g(), item.fatPer100g(), optional(item.fiberPer100g()),
                     optional(item.sugarPer100g()), optional(item.sodiumMgPer100g()), true, item.provider(),
-                    item.externalId(), item.sourceUrl(), item.sourceUpdatedAt(), importedAt);
+                    item.externalId(), item.sourceUrl(), item.sourceUpdatedAt(), importedAt, item.allergens());
             Food saved = foodRepository.save(food);
             return new FoodImportItemResponse(item.provider().name(), item.externalId(), item.name(), "IMPORTED",
                     "Food imported successfully", saved.getId());
@@ -183,7 +183,7 @@ public class ExternalFoodService {
         food.importFrom(normalizeName(item.name()), item.caloriesPer100g(), item.proteinPer100g(),
                 item.carbohydratesPer100g(), item.fatPer100g(), optional(item.fiberPer100g()),
                 optional(item.sugarPer100g()), optional(item.sodiumMgPer100g()), food.isActive(), item.provider(),
-                item.externalId(), item.sourceUrl(), item.sourceUpdatedAt(), Instant.now());
+                item.externalId(), item.sourceUrl(), item.sourceUpdatedAt(), Instant.now(), item.allergens());
         return FoodResponse.from(foodRepository.save(food));
     }
 

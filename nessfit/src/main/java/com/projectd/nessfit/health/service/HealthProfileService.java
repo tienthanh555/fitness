@@ -51,7 +51,7 @@ public class HealthProfileService {
                 .orElseGet(() -> new HealthProfile(userId, request.gender(), request.dateOfBirth(), request.heightCm(),
                         request.currentWeightKg(), request.activityLevel(), request.goal(), normalizedTarget(request)));
         profile.update(request.gender(), request.dateOfBirth(), request.heightCm(), request.currentWeightKg(),
-                request.activityLevel(), request.goal(), normalizedTarget(request));
+                request.activityLevel(), request.goal(), normalizedTarget(request), request.allergies());
         profile.completeOnboarding();
         profileRepository.save(profile);
 

@@ -1,6 +1,7 @@
 package com.projectd.nessfit.food.dto;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
@@ -16,6 +17,7 @@ public record FoodRequest(
         @NotNull @DecimalMin("0") BigDecimal fiberPer100g,
         @NotNull @DecimalMin("0") BigDecimal sugarPer100g,
         @NotNull @DecimalMin("0") BigDecimal sodiumMgPer100g,
+        @jakarta.validation.constraints.Size(max = 30) List<@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 80) String> allergens,
         Boolean active
 ) {
 }

@@ -2,6 +2,7 @@ package com.projectd.nessfit.health.dto;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
@@ -19,6 +20,8 @@ public record OnboardingRequest(
         @NotNull @DecimalMin("20.0") @DecimalMax("500.0") BigDecimal currentWeightKg,
         @NotNull ActivityLevel activityLevel,
         @NotNull HealthGoal goal,
-        @DecimalMin("20.0") @DecimalMax("500.0") BigDecimal targetWeightKg
+        @DecimalMin("20.0") @DecimalMax("500.0") BigDecimal targetWeightKg,
+        @jakarta.validation.constraints.Size(max = 30)
+        List<@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 80) String> allergies
 ) {
 }

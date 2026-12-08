@@ -37,6 +37,12 @@ springdoc:
     path: /swagger-ui
 
 app:
+  ai:
+    gemini:
+      # Optional. Put GEMINI_API_KEY in nessfit/.env; never commit the key.
+      api-key: ${GEMINI_API_KEY:}
+      model: ${GEMINI_MODEL:gemini-2.0-flash}
+      base-url: ${GEMINI_BASE_URL:https://generativelanguage.googleapis.com/v1beta}
   # External food provider settings. Put USDA_API_KEY and OPEN_FOOD_FACTS_USER_AGENT in nessfit/.env.
   food:
     external:
